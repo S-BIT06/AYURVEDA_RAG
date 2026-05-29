@@ -1,49 +1,70 @@
-from sentence_transformers import SentenceTransformer
-import chromadb
-from chromadb.config import Settings
-import uuid
-from typing import List,Dict,Any,Tuple
-from sklearn.metrics.pairwise import cosine_similarity
+from typing import List
+
 import numpy as np
+from sentence_transformers import SentenceTransformer
+
 
 class EmbeddingManager:
+    """Generates embeddings for document chunks and user queries."""
 
-  def _init_(self,model_name:str = "all-MiniLM-L6-V2"):
-    """
-      Args:HuggingFace model name for sentence embedding
+    def __init__(self, model_name: str = "all-MiniLM-L6-v2"):
+        """
+        Initialize and load the sentence transformer model.
 
-    """
+        Args:
+            model_name: Name of the embedding model to load.
+        """
+        self.model_name = model_name
+        self.model = None
+        self.embedding_dimension = 0
 
-    self.model_name = model_name
-    self.model = None
-    self._load_model()
+        self._load_model()
 
-  def _load_model(self):
-    """ load sentence transformer model """
+    def _load_model(self) -> None:
+        """Load the embedding model."""
+        print(f"\nLoading embedding model: {self.model_name}")
 
-    try:
-      print(f"laoding embedding model:{self.model_name}")
-      self.model = SentenceTransformer(self.model_name)
-      print(f"model loaded successfully.Embedding dimention: {self.model.get_sentence_embedding_dimention()}")
-    except Exception as e:
-      print(f"error loading model {self.model_name}: {e}")
-      raise
+        try:
+            self.model = SentenceTransformer(self.model_name)
 
-  def generate_embeddings(self , texts:List[str]) -> np.ndarray:
+            dimension = self.model.get_sentence_embedding_dimension()
+            self.embedding_dimension = int(dimension) if dimension else 0
 
-    if not self.model:
-      raise ValueError("model not loaded")
-    
-    print(f"generating embeddings for {len(texts)} texts...")
-    embeddings = self.model.encode(texts,show_progress_bar=True)
-    print(f"generate embeddings with shape: {embeddings.shape}")
-    return embeddings
-  
-""" initialize embedding manager """
+            print("Embedding model loaded successfully.")
+            print(f"Embedding dimension: {self.embedding_dimension}")
 
-em = EmbeddingManager()
+        except Exception as error:
+            print(f"Error while loading embedding model: {error}")
+            raise
 
+    def generate_embeddings(self, texts: List[str]) -> np.ndarray:
+        """
+        Convert text values into embedding vectors.
 
+        Args:
+            texts: Document chunks or user query strings.
 
-  
+        Returns:
+            Numpy array of embeddings.
+        """
+        if self.model is None:
+            raise ValueError("Embedding model is not loaded.")
 
+        if not texts:
+            return np.empty(
+                (0, self.embedding_dimension),
+                dtype=np.float32
+            )
+
+        print(f"\nGenerating embeddings for {len(texts)} text item(s)...")
+
+        embeddings = self.model.encode(
+            texts,
+            convert_to_numpy=True,
+            normalize_embeddings=True,
+            show_progress_bar=len(texts) > 1
+        )
+
+        print(f"Embeddings generated successfully: {embeddings.shape}")
+
+        return embeddings

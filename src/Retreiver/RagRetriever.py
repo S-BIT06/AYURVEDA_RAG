@@ -57,13 +57,13 @@ class RAGRetriever:
                 similarity_score = 1 - distance
 
                 if similarity_score >= score_threshold:
-                    retrieved_docs.append({
-                        "id": doc_id,
-                        "content": document,
-                        "metadata": metadata,
-                        "similarity_score": similarity_score,
-                        "distance": distance,
-                        "rank": i + 1
+                  retrieved_docs.append({
+                      "id": doc_id,
+                      "content": document,
+                      "metadata": metadata,
+                      "similarity_score": similarity_score,
+                      "distance": distance,
+                      "rank": i + 1
                     })
 
             print(f"Retrieved {len(retrieved_docs)} documents after filtering")

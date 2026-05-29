@@ -1,59 +1,96 @@
-import os
-from langchain_community.document_loaders import PyPDFLoader, PyMuPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pathlib import Path
+from typing import List
+
+from langchain_core.documents import Document
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
-def process_pdf(pdf_directory):
+def process_pdfs(pdf_directory: str | Path) -> List[Document]:
+    """
+    Load all PDF files from the given directory.
 
-  all_documents = []
-  pdf_dir = Path(pdf_directory)
+    Args:
+        pdf_directory: Folder containing PDF files.
 
-  pdf_files = list(pdf_dir.glob("**/*.pdf*"))
-  print(f"found {len(pdf_files)} pdf files to process")
+    Returns:
+        List of loaded PDF page documents.
+    """
+    pdf_dir = Path(pdf_directory)
 
-  for pdf_file in pdf_files:
-    print(f"\nprocessing: {pdf_file.name}")
+    if not pdf_dir.exists():
+        raise FileNotFoundError(f"PDF directory does not exist: {pdf_dir}")
 
-    try:
-      loader = PyPDFLoader(str(pdf_file))
-      documents = loader.load()
+    pdf_files = sorted(pdf_dir.rglob("*.pdf"))
 
-      for doc in documents:
-        doc.metadata["source_file"] = pdf_file.name
-        doc.metadata["file_type"] = "pdf"
+    if not pdf_files:
+        print(f"No PDF files found inside: {pdf_dir}")
+        return []
 
-      all_documents.extend(documents)
-      print(f"Loaded {len(documents)} pages")
+    all_documents: List[Document] = []
 
-    except Exception as e:
-      print(f"Error: {e}")
+    print(f"Found {len(pdf_files)} PDF file(s) to process.")
 
-  print(f"\ntotal documents loaded: {len(all_documents)}")
-  return all_documents
+    for pdf_file in pdf_files:
+        print(f"\nProcessing: {pdf_file.name}")
 
+        try:
+            loader = PyPDFLoader(str(pdf_file))
+            documents = loader.load()
 
-def split_documents(documents, chunk_size=1000,
-                    chunk_overlap=200):
+            for document in documents:
+                document.metadata["source_file"] = pdf_file.name
+                document.metadata["source_path"] = str(pdf_file)
+                document.metadata["file_type"] = "pdf"
 
-  text_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=chunk_size,
-    chunk_overlap=chunk_overlap,
-    length_function=len,
-    separators=["\n\n", "\n", " ", ""]
-  )
+            all_documents.extend(documents)
 
-  split_docs = text_splitter.split_documents(documents)
-  print(f"split {len(documents)} documentsninto {len(split_docs)} chunks")
+            print(f"Loaded {len(documents)} page(s).")
 
-  if split_docs:
-    print("\n Example chunk: ")
-    print(f"content: {split_docs[0].page_content[:200]}...")
-    print(f"Metadata: {split_docs[0].metadata}")
+        except Exception as error:
+            print(f"Error while loading {pdf_file.name}: {error}")
 
-    return split_docs
+    print(f"\nTotal pages loaded: {len(all_documents)}")
+    return all_documents
 
 
-all_pdf_documents = process_pdf("./data")
-chunks = split_documents(all_pdf_documents)
-print(chunks)
+def split_documents(
+    documents: List[Document],
+    chunk_size: int = 1000,
+    chunk_overlap: int = 200
+) -> List[Document]:
+    """
+    Split PDF pages into smaller overlapping text chunks.
+
+    Args:
+        documents: Loaded PDF pages.
+        chunk_size: Maximum characters in each chunk.
+        chunk_overlap: Repeated characters between neighbouring chunks.
+
+    Returns:
+        List of smaller document chunks.
+    """
+    if not documents:
+        print("No documents available for splitting.")
+        return []
+
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        length_function=len,
+        separators=["\n\n", "\n", " ", ""]
+    )
+
+    chunks = text_splitter.split_documents(documents)
+
+    for index, chunk in enumerate(chunks):
+        chunk.metadata["chunk_index"] = index
+
+    print(f"Split {len(documents)} page(s) into {len(chunks)} chunk(s).")
+
+    if chunks:
+        print("\nExample chunk:")
+        print(chunks[0].page_content[:200] + "...")
+        print(f"Metadata: {chunks[0].metadata}")
+
+    return chunks
