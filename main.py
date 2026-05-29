@@ -1,4 +1,8 @@
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
+from langchain_groq import ChatGroq
 
 from src.loader.pdfloader import process_pdfs, split_documents
 from src.embedding.embedding import EmbeddingManager
@@ -15,13 +19,10 @@ def index_documents(
     embedding_manager: EmbeddingManager,
     vector_store: VectorStore
 ) -> None:
-    """Load PDFs, split them, embed the chunks and store them."""
-    print("\n========== INDEXING PDF DOCUMENTS ==========")
-
     documents = process_pdfs(DATA_DIRECTORY)
 
     if not documents:
-        print("Indexing stopped because no PDF pages were loaded.")
+        print("No PDF documents found.")
         return
 
     chunks = split_documents(
@@ -30,63 +31,46 @@ def index_documents(
         chunk_overlap=200
     )
 
-    if not chunks:
-        print("Indexing stopped because no chunks were created.")
-        return
-
-    chunk_texts = [chunk.page_content for chunk in chunks]
-
-    embeddings = embedding_manager.generate_embeddings(chunk_texts)
+    texts = [chunk.page_content for chunk in chunks]
+    embeddings = embedding_manager.generate_embeddings(texts)
 
     vector_store.add_documents(chunks, embeddings)
 
-    print("========== INDEXING COMPLETED ==========\n")
 
-
-def search_documents(retriever: RAGRetriever) -> None:
-    """Accept a user question and display relevant retrieved passages."""
-    print("\n========== SEARCH PDF DOCUMENTS ==========")
-
-    query = input("Enter your Ayurveda question: ").strip()
-
-    if not query:
-        print("Question cannot be empty.")
-        return
-
-    results = retriever.retrieve(
-        query=query,
-        top_k=5,
-        score_threshold=0.0
+def generate_answer(question: str, results: list, llm: ChatGroq) -> str:
+    context = "\n\n".join(
+        result["content"] for result in results
     )
 
-    if not results:
-        print("No relevant passages were found.")
-        return
+    prompt = f"""
+You are an Ayurveda document assistant.
 
-    print("\nMost relevant retrieved passages:\n")
+Answer the question only from the provided document context.
+If the answer is not present in the context, say:
+"The answer is not available in the provided documents."
 
-    for result in results:
-        metadata = result["metadata"]
-        source_file = metadata.get("source_file", "Unknown file")
-        page_number = metadata.get("page", 0) + 1
-        score = result["similarity_score"]
+Context:
+{context}
 
-        print("=" * 80)
-        print(f"Rank: {result['rank']}")
-        print(f"Source: {source_file}")
-        print(f"Page: {page_number}")
-        print(f"Similarity Score: {score:.4f}")
-        print("-" * 80)
-        print(result["content"])
-        print()
+Question:
+{question}
 
-    print("=" * 80)
+Answer:
+"""
+
+    response = llm.invoke(prompt)
+    return response.content
 
 
 def main() -> None:
-    """Start the document retrieval application."""
-    print("\nAYURVEDA DOCUMENT RETRIEVAL APPLICATION")
-    print("This version retrieves relevant PDF content without using an LLM.\n")
+    load_dotenv()
+
+    if not os.getenv("GROQ_API_KEY"):
+        print("GROQ_API_KEY is missing. Add it to your .env file.")
+        return
+
+    print("\nAYURVEDA RAG CHATBOT")
+    print("Type 'exit' to stop the application.\n")
 
     embedding_manager = EmbeddingManager()
 
@@ -95,46 +79,56 @@ def main() -> None:
         persist_directory=VECTOR_STORE_DIRECTORY
     )
 
+    if vector_store.count() == 0:
+        print("Vector store is empty. Indexing PDFs...\n")
+        index_documents(embedding_manager, vector_store)
+
+    if vector_store.count() == 0:
+        print("No document content is available for searching.")
+        return
+
     retriever = RAGRetriever(
         vector_store=vector_store,
         embedding_manager=embedding_manager
     )
 
+    llm = ChatGroq(
+        model="llama-3.1-8b-instant",
+        temperature=0
+    )
+
     while True:
-        print("\nChoose an option:")
-        print("1. Index PDF documents")
-        print("2. Search the documents")
-        print("3. View stored chunk count")
-        print("4. Clear vector store")
-        print("5. Exit")
+        question = input("\nAsk a question: ").strip()
 
-        choice = input("\nEnter choice: ").strip()
-
-        if choice == "1":
-            index_documents(embedding_manager, vector_store)
-
-        elif choice == "2":
-            search_documents(retriever)
-
-        elif choice == "3":
-            print(f"\nStored chunks: {vector_store.count()}")
-
-        elif choice == "4":
-            confirmation = input(
-                "This will delete all stored embeddings. Type YES to continue: "
-            ).strip()
-
-            if confirmation == "YES":
-                vector_store.reset_collection()
-            else:
-                print("Clear operation cancelled.")
-
-        elif choice == "5":
-            print("Application closed.")
+        if question.lower() == "exit":
+            print("Chatbot closed.")
             break
 
-        else:
-            print("Invalid choice. Enter a number from 1 to 5.")
+        if not question:
+            print("Enter a valid question.")
+            continue
+
+        results = retriever.retrieve(
+            query=question,
+            top_k=3,
+            score_threshold=0.0
+        )
+
+        if not results:
+            print("No relevant content found.")
+            continue
+
+        answer = generate_answer(question, results, llm)
+
+        print("\nAnswer:")
+        print(answer)
+
+        print("\nSources:")
+        for result in results:
+            metadata = result["metadata"]
+            source = metadata.get("source_file", "Unknown file")
+            page = metadata.get("page", 0) + 1
+            print(f"- {source}, page {page}")
 
 
 if __name__ == "__main__":
