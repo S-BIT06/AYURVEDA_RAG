@@ -1,27 +1,86 @@
 from pathlib import Path
 from typing import List
+import hashlib
 
 from langchain_core.documents import Document
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
-def process_pdfs(pdf_directory: str | Path) -> List[Document]:
+def calculate_file_hash(file_path: str | Path) -> str:
     """
-    Load all PDF files from the given directory.
+    Create a hash for a PDF file.
 
-    Args:
-        pdf_directory: Folder containing PDF files.
+    If the PDF content changes, the hash changes.
+    This helps us know whether the PDF is already indexed.
+    """
+    pdf_path = Path(file_path)
+    sha256 = hashlib.sha256()
 
-    Returns:
-        List of loaded PDF page documents.
+    with pdf_path.open("rb") as file:
+        for block in iter(lambda: file.read(1024 * 1024), b""):
+            sha256.update(block)
+
+    return sha256.hexdigest()
+
+
+def get_pdf_files(pdf_directory: str | Path) -> List[Path]:
+    """
+    Find all PDF files inside the data folder.
     """
     pdf_dir = Path(pdf_directory)
 
     if not pdf_dir.exists():
         raise FileNotFoundError(f"PDF directory does not exist: {pdf_dir}")
 
-    pdf_files = sorted(pdf_dir.rglob("*.pdf"))
+    pdf_files = sorted(
+        pdf_file
+        for pdf_file in pdf_dir.rglob("*.pdf")
+        if "vector_store" not in pdf_file.parts
+    )
+
+    return pdf_files
+
+
+def process_pdf_file(
+    pdf_file: str | Path,
+    file_hash: str,
+    source_id: str
+) -> List[Document]:
+    """
+    Load one PDF file and attach metadata to every page.
+    """
+    pdf_path = Path(pdf_file)
+
+    print(f"\nProcessing: {pdf_path.name}")
+
+    try:
+        loader = PyPDFLoader(str(pdf_path))
+        documents = loader.load()
+
+        for document in documents:
+            document.metadata["source_file"] = pdf_path.name
+            document.metadata["source_path"] = str(pdf_path)
+            document.metadata["source_id"] = source_id
+            document.metadata["file_hash"] = file_hash
+            document.metadata["file_type"] = "pdf"
+
+        print(f"Loaded {len(documents)} page(s).")
+        return documents
+
+    except Exception as error:
+        print(f"Error while loading {pdf_path.name}: {error}")
+        return []
+
+
+def process_pdfs(pdf_directory: str | Path) -> List[Document]:
+    """
+    Load all PDF files from the given directory.
+
+    This function is still kept for full rebuild use.
+    """
+    pdf_dir = Path(pdf_directory)
+    pdf_files = get_pdf_files(pdf_dir)
 
     if not pdf_files:
         print(f"No PDF files found inside: {pdf_dir}")
@@ -32,23 +91,16 @@ def process_pdfs(pdf_directory: str | Path) -> List[Document]:
     print(f"Found {len(pdf_files)} PDF file(s) to process.")
 
     for pdf_file in pdf_files:
-        print(f"\nProcessing: {pdf_file.name}")
+        file_hash = calculate_file_hash(pdf_file)
+        source_id = str(pdf_file.relative_to(pdf_dir)).replace("\\", "/")
 
-        try:
-            loader = PyPDFLoader(str(pdf_file))
-            documents = loader.load()
+        documents = process_pdf_file(
+            pdf_file=pdf_file,
+            file_hash=file_hash,
+            source_id=source_id
+        )
 
-            for document in documents:
-                document.metadata["source_file"] = pdf_file.name
-                document.metadata["source_path"] = str(pdf_file)
-                document.metadata["file_type"] = "pdf"
-
-            all_documents.extend(documents)
-
-            print(f"Loaded {len(documents)} page(s).")
-
-        except Exception as error:
-            print(f"Error while loading {pdf_file.name}: {error}")
+        all_documents.extend(documents)
 
     print(f"\nTotal pages loaded: {len(all_documents)}")
     return all_documents
@@ -61,14 +113,6 @@ def split_documents(
 ) -> List[Document]:
     """
     Split PDF pages into smaller overlapping text chunks.
-
-    Args:
-        documents: Loaded PDF pages.
-        chunk_size: Maximum characters in each chunk.
-        chunk_overlap: Repeated characters between neighbouring chunks.
-
-    Returns:
-        List of smaller document chunks.
     """
     if not documents:
         print("No documents available for splitting.")
