@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ayurveda RAG Chatbot</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at top left, rgba(129, 199, 132, 0.35), transparent 35%),
+                radial-gradient(circle at bottom right, rgba(255, 193, 7, 0.25), transparent 35%),
+                linear-gradient(135deg, #071b12, #10281c, #1c3a28);
+            color: #f7fff8;
+            padding: 30px;
+        }
+
+        .page {
+            max-width: 1150px;
+            margin: auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .brand {
+            font-size: 52px;
+            letter-spacing: 2px;
+            font-weight: 800;
+            color: #f4d35e;
+            text-shadow: 0 0 25px rgba(244, 211, 94, 0.35);
+        }
+
+        .tagline {
+            margin-top: 8px;
+            font-size: 18px;
+            color: #d8f3dc;
+            letter-spacing: 1px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 24px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.10);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            backdrop-filter: blur(18px);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+            padding: 26px;
+        }
+
+        .section-title {
+            font-size: 25px;
+            color: #f4d35e;
+            margin-bottom: 14px;
+        }
+
+        .subtext {
+            color: #d8f3dc;
+            line-height: 1.7;
+            font-size: 15px;
+            margin-bottom: 16px;
+        }
+
+        textarea,
+        input[type="text"],
+        input[type="file"] {
+            width: 100%;
+            border: none;
+            outline: none;
+            border-radius: 16px;
+            padding: 15px;
+            font-size: 15px;
+            color: #10281c;
+            background: rgba(255, 255, 255, 0.92);
+            margin-bottom: 14px;
+        }
+
+        textarea {
+            min-height: 155px;
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            border-radius: 50px;
+            padding: 13px 24px;
+            font-size: 15px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #f4d35e, #ffb703);
+            color: #10281c;
+            box-shadow: 0 12px 30px rgba(255, 183, 3, 0.30);
+            transition: 0.25s;
+            margin-right: 8px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 40px rgba(255, 183, 3, 0.42);
+        }
+
+        .answer-card {
+            margin-top: 24px;
+        }
+
+        #answer {
+            color: #f7fff8;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            font-size: 16px;
+        }
+
+        .sources {
+            margin-top: 18px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .source-card {
+            padding: 14px 16px;
+            color: #d8f3dc;
+            font-size: 14px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .source-file {
+            color: #f4d35e;
+            font-weight: 700;
+        }
+
+        .status {
+            margin-top: 12px;
+            color: #b7e4c7;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .loading {
+            color: #f4d35e;
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from {
+                opacity: 0.45;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .pill-row {
+            margin-top: 18px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pill {
+            padding: 8px 13px;
+            border-radius: 50px;
+            background: rgba(244, 211, 94, 0.14);
+            border: 1px solid rgba(244, 211, 94, 0.35);
+            color: #fff3b0;
+            font-size: 13px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 35px;
+            color: #95d5b2;
+            font-size: 13px;
+        }
+
+        @media (max-width: 850px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .brand {
+                font-size: 40px;
+            }
+
+            body {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="page">
+        <header class="header">
+            <h1 class="brand">Ayurveda RAG</h1>
+            <p class="tagline">Ancient Knowledge. Modern Retrieval. Manifested.</p>
+        </header>
+
+        <main class="grid">
+            <section class="card">
+                <h2 class="section-title">Ask Your Documents</h2>
+                <p class="subtext">
+                    Ask a question from your uploaded PDFs or website-downloaded PDFs.
+                </p>
+
+                <textarea
+                    id="question"
+                    placeholder="Example: What does the document say about Triphala?"
+                ></textarea>
+
+                <button onclick="askQuestion()">Ask</button>
+
+                <div class="status" id="askStatus"></div>
+            </section>
+
+            <section class="card">
+                <h2 class="section-title">Add Knowledge</h2>
+
+                <p class="subtext">
+                    Upload a local PDF or submit a webpage/PDF URL. The system will index it automatically.
+                </p>
+
+                <input type="file" id="pdfFile" accept="application/pdf">
+                <button onclick="uploadPdf()">Upload PDF</button>
+
+                <br><br>
+
+                <input
+                    type="text"
+                    id="urlInput"
+                    placeholder="Paste webpage URL or direct PDF URL"
+                >
+                <button onclick="addUrl()">Add URL</button>
+
+                <div class="status" id="uploadStatus"></div>
+
+                <div class="pill-row">
+                    <span class="pill">PDF Upload</span>
+                    <span class="pill">URL Scraping</span>
+                    <span class="pill">OCR Support</span>
+                    <span class="pill">ChromaDB</span>
+                </div>
+            </section>
+        </main>
+
+        <section class="card answer-card">
+            <h2 class="section-title">Answer</h2>
+            <p id="answer">Your answer will appear here.</p>
+            <div class="sources" id="sources"></div>
+        </section>
+
+        <p class="footer">
+            Ayurveda RAG Chatbot • Upload, Index, Retrieve, Answer
+        </p>
+    </div>
+
+    <script>
+        async function askQuestion() {
+            const questionInput = document.getElementById("question");
+            const answerBox = document.getElementById("answer");
+            const sourcesBox = document.getElementById("sources");
+            const askStatus = document.getElementById("askStatus");
+
+            const question = questionInput.value.trim();
+
+            if (!question) {
+                askStatus.innerText = "Please enter a question.";
+                return;
+            }
+
+            answerBox.innerHTML = '<span class="loading">Thinking through the documents...</span>';
+            sourcesBox.innerHTML = "";
+            askStatus.innerText = "";
+
+            try {
+                const response = await fetch("/ask", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        question: question
+                    })
+                });
+
+                const data = await response.json();
+
+                answerBox.innerText = data.answer;
+
+                if (data.sources && data.sources.length > 0) {
+                    data.sources.forEach(source => {
+                        const card = document.createElement("div");
+                        card.className = "source-card";
+
+                        card.innerHTML = `
+                            <span class="source-file">${source.source_file}</span>
+                            <br>
+                            Page: ${source.page}
+                            <br>
+                            Extraction: ${source.extraction_method}
+                        `;
+
+                        sourcesBox.appendChild(card);
+                    });
+                } else {
+                    sourcesBox.innerHTML = `
+                        <div class="source-card">
+                            No sources found.
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                answerBox.innerText = "Something went wrong while asking the chatbot.";
+                console.error(error);
+            }
+        }
+
+        async function uploadPdf() {
+            const fileInput = document.getElementById("pdfFile");
+            const uploadStatus = document.getElementById("uploadStatus");
+
+            if (!fileInput.files.length) {
+                uploadStatus.innerText = "Please select a PDF file.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("pdf_file", fileInput.files[0]);
+
+            uploadStatus.innerHTML = '<span class="loading">Uploading and indexing PDF...</span>';
+
+            try {
+                const response = await fetch("/upload-pdf", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+                uploadStatus.innerText = data.message;
+
+            } catch (error) {
+                uploadStatus.innerText = "PDF upload failed.";
+                console.error(error);
+            }
+        }
+
+        async function addUrl() {
+            const urlInput = document.getElementById("urlInput");
+            const uploadStatus = document.getElementById("uploadStatus");
+
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                uploadStatus.innerText = "Please enter a URL.";
+                return;
+            }
+
+            uploadStatus.innerHTML = '<span class="loading">Saving URL, downloading PDFs, and indexing...</span>';
+
+            try {
+                const response = await fetch("/add-url", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        url: url
+                    })
+                });
+
+                const data = await response.json();
+                uploadStatus.innerText = data.message;
+
+            } catch (error) {
+                uploadStatus.innerText = "URL processing failed.";
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>
