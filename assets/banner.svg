@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="Ayurveda RAG: Ask your documents. Get answers with the page number.">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD07B"/><stop offset=".6" stop-color="#D4A24C"/><stop offset="1" stop-color="#8F703B"/></linearGradient>
+    <linearGradient id="rule" x1="0" x2="1"><stop offset="0" stop-color="#D4A24C"/><stop offset="1" stop-color="#D4A24C" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#D4A24C" stop-opacity=".17"/><stop offset="1" stop-color="#D4A24C" stop-opacity="0"/></radialGradient>
+  </defs>
+  <style>
+    .t{animation:tw 5s ease-in-out infinite} .b{animation-delay:-1.7s} .c{animation-delay:-3.3s}
+    .rock{animation:rock 7s ease-in-out infinite;transform-origin:0 -58px}
+    .blink{animation:blink 6s infinite;transform-origin:0 -16px}
+    .spin{animation:spin 24s linear infinite;transform-origin:0 0}
+    @keyframes tw{50%{opacity:.25}}
+    @keyframes rock{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+    @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <rect x=".75" y=".75" width="1198.5" height="298.5" rx="16" fill="#09090B" stroke="#3F3421" stroke-width="1.5"/>
+  <g fill="#F5F2EB"><circle cx="495" cy="95" r="1.4" class="t c" opacity=".5"/><circle cx="282" cy="255" r="1" class="t c" opacity=".5"/><circle cx="964" cy="155" r="1.4" class="t a" opacity=".5"/><circle cx="827" cy="99" r="0.8" class="t a" opacity=".5"/><circle cx="813" cy="269" r="0.8" class="t b" opacity=".5"/><circle cx="1081" cy="68" r="0.8" class="t a" opacity=".5"/><circle cx="1169" cy="102" r="1" class="t b" opacity=".5"/><circle cx="608" cy="75" r="1.4" class="t a" opacity=".5"/><circle cx="141" cy="237" r="1" class="t a" opacity=".5"/><circle cx="192" cy="221" r="1.4" class="t a" opacity=".5"/><circle cx="997" cy="188" r="0.8" class="t b" opacity=".5"/><circle cx="187" cy="201" r="0.8" class="t b" opacity=".5"/><circle cx="82" cy="103" r="1" class="t c" opacity=".5"/><circle cx="1167" cy="63" r="0.8" class="t b" opacity=".5"/><circle cx="413" cy="111" r="1.4" class="t b" opacity=".5"/><circle cx="872" cy="270" r="1.4" class="t b" opacity=".5"/><circle cx="433" cy="142" r="1" class="t a" opacity=".5"/><circle cx="779" cy="142" r="1.4" class="t a" opacity=".5"/><circle cx="1170" cy="135" r="0.8" class="t c" opacity=".5"/><circle cx="130" cy="199" r="0.8" class="t a" opacity=".5"/><circle cx="243" cy="50" r="1.4" class="t b" opacity=".5"/><circle cx="707" cy="274" r="1" class="t b" opacity=".5"/><circle cx="416" cy="79" r="1.4" class="t b" opacity=".5"/><circle cx="694" cy="201" r="1.4" class="t b" opacity=".5"/><circle cx="914" cy="164" r="1.4" class="t c" opacity=".5"/><circle cx="875" cy="250" r="0.8" class="t a" opacity=".5"/><circle cx="182" cy="241" r="1" class="t a" opacity=".5"/><circle cx="355" cy="128" r="1" class="t a" opacity=".5"/><circle cx="605" cy="26" r="0.8" class="t c" opacity=".5"/><circle cx="1123" cy="254" r="1" class="t a" opacity=".5"/><circle cx="1147" cy="139" r="1.4" class="t a" opacity=".5"/><circle cx="396" cy="72" r="1" class="t c" opacity=".5"/><circle cx="925" cy="37" r="1.4" class="t a" opacity=".5"/><circle cx="402" cy="270" r="1.4" class="t c" opacity=".5"/><circle cx="226" cy="37" r="1" class="t b" opacity=".5"/><circle cx="615" cy="66" r="0.8" class="t b" opacity=".5"/><circle cx="204" cy="128" r="1" class="t b" opacity=".5"/><circle cx="307" cy="226" r="1.4" class="t c" opacity=".5"/><circle cx="288" cy="136" r="1.4" class="t b" opacity=".5"/><circle cx="1120" cy="83" r="1.4" class="t a" opacity=".5"/><circle cx="214" cy="254" r="1" class="t a" opacity=".5"/><circle cx="598" cy="69" r="0.8" class="t a" opacity=".5"/><circle cx="495" cy="158" r="1" class="t c" opacity=".5"/><circle cx="362" cy="55" r="1.4" class="t a" opacity=".5"/><circle cx="1102" cy="134" r="1.4" class="t c" opacity=".5"/><circle cx="45" cy="68" r="1.4" class="t c" opacity=".5"/></g>
+  <circle cx="985" cy="150" r="230" fill="url(#glow)"/>
+  <text x="72" y="86" fill="#D4A24C" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="15" font-weight="600" letter-spacing="3" xml:space="preserve">RETRIEVAL  ·  OCR  ·  CITED SOURCES</text>
+  <text x="68" y="164" fill="#F5F2EB" font-family="Georgia,'Times New Roman',serif" font-size="76">Ayurveda RAG</text>
+  <rect x="72" y="190" width="420" height="2" fill="url(#rule)"/>
+  <text x="72" y="232" fill="#B8B3A8" font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="23">Ask your documents. Get answers with the page number.</text>
+  <g transform="translate(985 150)">
+      <g fill="none" stroke="#D4A24C" stroke-width="3" stroke-linecap="round">
+      <path d="M-78 82 C-104 -28 -8 -96 96 -88 C102 14 30 100 -78 82Z" fill="#14120C"/>
+      <path d="M-100 106 C-60 50 10 -20 74 -68"/>
+      <g stroke-width="1.6"><path d="M-46 46 L-56 -6 M-14 14 L-18 -48 M22 -20 L24 -70 M-46 46 L10 56 M-14 14 L48 24 M22 -20 L78 -16"/></g></g>
+      <g fill="#FFD07B"><circle cx="-56" cy="-6" r="5" class="t a"/><circle cx="-18" cy="-48" r="5" class="t b"/><circle cx="24" cy="-70" r="5" class="t c"/>
+      <circle cx="10" cy="56" r="5" class="t b"/><circle cx="48" cy="24" r="5" class="t c"/><circle cx="78" cy="-16" r="5" class="t a"/></g>
+  </g>
+</svg>
